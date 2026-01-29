@@ -1,0 +1,29 @@
+version: "3.8"
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: computer-use-dev
+    volumes:
+      # Mapujemy cały folder projektu - to wystarczy!
+      - .:/home/computeruse/computer_use_demo
+      - ${HOME}/.anthropic:/home/computeruse/.anthropic
+    ports:
+      - "8080:8080"
+      - "6080:6080"
+    environment:
+      - ANTHROPIC_API_KEY=${here was mine and didnt work}
+      - DISPLAY=:1
+      - WIDTH=1024
+      - HEIGHT=768
+      - PYTHONPATH=/home/computeruse/computer_use_demo
+    network_mode: bridge
+
+    entrypoint: ["/bin/bash", "-c"]
+
+    command: >
+      "cp /home/computeruse/computer_use_demo/entrypoint.dev.sh /tmp/run.sh &&
+       sed -i 's/\r$//' /tmp/run.sh &&
+       chmod +x /tmp/run.sh &&
+       /tmp/run.sh"

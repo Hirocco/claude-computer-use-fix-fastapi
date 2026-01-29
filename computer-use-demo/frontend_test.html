@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Computer Use Agent - Test Console</title>
+    <style>
+      body {
+        display: flex;
+        height: 100vh;
+        margin: 0;
+        font-family: sans-serif;
+        background: #1e1e1e;
+        color: #ccc;
+      }
+      #vnc {
+        flex: 2;
+        border-right: 2px solid #333;
+      }
+      iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+      }
+      #panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 15px;
+        max-width: 450px;
+      }
+      #logs {
+        flex: 1;
+        overflow-y: auto;
+        background: #252526;
+        padding: 10px;
+        border: 1px solid #333;
+        margin-bottom: 10px;
+        font-family: monospace;
+        font-size: 0.9em;
+      }
+      .log-line {
+        margin: 4px 0;
+        word-wrap: break-word;
+      }
+      .user {
+        color: #4ec9b0;
+      }
+      .assistant {
+        color: #ce9178;
+      }
+      .tool {
+        color: #dcdcaa;
+        font-style: italic;
+      }
+      .info {
+        color: #569cd6;
+      }
+      input {
+        padding: 10px;
+        background: #3c3c3c;
+        border: 1px solid #555;
+        color: white;
+        margin-bottom: 5px;
+      }
+      button {
+        padding: 10px;
+        background: #0e639c;
+        color: white;
+        border: none;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #1177bb;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="vnc">
+      <iframe
+        src="http://localhost:6080/vnc.html?autoconnect=true&reconnect=true&resize=scale"
+      ></iframe>
+    </div>
+
+    <div id="panel">
+      <h3 id="status">Connecting...</h3>
+      <div id="logs"></div>
+      <input
+        type="text"
+        id="msg"
+        placeholder="Wpisz polecenie (np. 'Open Firefox')..."
+        autocomplete="off"
+      />
+      <button onclick="send()">Wyślij</button>
+    </div>
+
+    <script>
+      let ws;
+      let sessionId;
+      const API = "http://localhost:8080";
+
+      // 1. Utwórz sesję przy starcie
+      async function init() {
+        try {
+          const res = await fetch(`${API}/sessions`, { method: "POST" });
+          const data = await res.json();
+          sessionId = data.session_id;
+          document.getElementById("status").innerText = `Session: ${sessionId}`;
+          connectWS();
+        } catch (e) {
+          log("error", "Błąd połączenia z API: " + e);
+        }
+      }
+
+      // 2. Podłącz WebSocket
+      function connectWS() {
+        ws = new WebSocket(`ws://localhost:8080/ws/${sessionId}`);
+        ws.onopen = () => log("info", "WebSocket połączony.");
+        ws.onmessage = (e) => {
+          const msg = JSON.parse(e.data);
+          if (msg.type === "history")
+            msg.data.forEach((m) => log(m.role, m.content));
+          else log(msg.type, msg.content);
+        };
+        ws.onclose = () => log("error", "WebSocket rozłączony.");
+      }
+
+      // 3. Wyślij wiadomość
+      function send() {
+        const input = document.getElementById("msg");
+        const text = input.value;
+        if (!text) return;
+
+        // Wysyłamy przez WebSocket (lub POST)
+        ws.send(text);
+        input.value = "";
+      }
+
+      function log(type, text) {
+        const div = document.createElement("div");
+        div.className = `log-line ${type}`;
+        div.innerText = `[${type.toUpperCase()}] ${text}`;
+        const logs = document.getElementById("logs");
+        logs.appendChild(div);
+        logs.scrollTop = logs.scrollHeight;
+      }
+
+      init(); // Start
+    </script>
+  </body>
+</html>

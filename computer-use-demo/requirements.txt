@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+pydantic
+websockets
+anthropic
+jsonschema==4.22.0
+boto3>=1.28.57
+google-auth<3,>=2
