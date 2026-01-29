@@ -30,6 +30,9 @@ async def run_computer_agent(session_id: str, user_input: str):
         # Konwertujemy format DB na format API Anthropic (BetaMessageParam)
         messages = []
         for m in history:
+            role = m["role"]
+            if role =="tool":
+                continue
             messages.append({"role": m["role"], "content": m["content"]})
     except Exception as e:
         print(f"Błąd podczas pobierania historii dla sesji {session_id}: {e}")
