@@ -90,7 +90,8 @@
         placeholder="Wpisz polecenie (np. 'Open Firefox')..."
         autocomplete="off"
       />
-      <button onclick="send()">Wyślij</button>
+      <button onclick="send()">Send</button>
+      <button onclick="startFresh()" style="margin-top: 10px;">New session</button>
     </div>
 
     <script>
@@ -100,17 +101,19 @@
 
       // 1. Utwórz sesję przy starcie
       async function init() {
-        try {
-          const res = await fetch(`${API}/sessions`, { method: "POST" });
-          const data = await res.json();
-          sessionId = data.session_id;
+        // 1. Spróbuj odzyskać sesję z pamięci przeglądarki
+        const savedId = localStorage.getItem('chat_session_id');
+
+        if (savedId) {
+          sessionId = savedId;
+          log("info", "Wznowiono istniejącą sesję: " + sessionId);
           document.getElementById("status").innerText = `Session: ${sessionId}`;
           connectWS();
-        } catch (e) {
-          log("error", "Błąd połączenia z API: " + e);
+        } else {
+          // Jeśli nie ma zapisu, stwórz nową (to wywoła się tylko raz lub po 'New Session')
+          await createNewSession();
         }
       }
-
       // 2. Podłącz WebSocket
       function connectWS() {
         ws = new WebSocket(`ws://localhost:8080/ws/${sessionId}`);
@@ -142,6 +145,31 @@
         const logs = document.getElementById("logs");
         logs.appendChild(div);
         logs.scrollTop = logs.scrollHeight;
+      }
+
+      async function createNewSession() {
+        try {
+          // Czyścimy stare dane przed stworzeniem nowej sesji
+          if (ws) ws.close(); 
+          document.getElementById("logs").innerHTML = ""; 
+          
+          const res = await fetch(`${API}/sessions`, { method: "POST" });
+          const data = await res.json();
+          sessionId = data.session_id;
+          
+          // Zapisujemy nowy ID
+          localStorage.setItem('chat_session_id', sessionId);
+          
+          document.getElementById("status").innerText = `Session: ${sessionId}`;
+          log("info", "Utworzono nową sesję: " + sessionId);
+          connectWS();
+        } catch (e) {
+          log("error", "Błąd tworzenia sesji: " + e);
+        }
+      }
+      function startFresh() {
+        localStorage.removeItem('chat_session_id');
+        location.reload(); // To uruchomi init(), który nie znajdzie ID i stworzy nowe
       }
 
       init(); // Start

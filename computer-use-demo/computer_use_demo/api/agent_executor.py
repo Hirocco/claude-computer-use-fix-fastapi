@@ -16,7 +16,7 @@ async def run_computer_agent(session_id: str, user_input: str):
     print(f"\n--- [DEBUG] Uruchamianie agenta dla sesji: {session_id} ---")
     
     # 1. SPRAWDZENIE KLUCZA API
-    api_key = "here-is-your-api-key"
+    api_key = "urapikey"
     if not api_key:
         print("❌ [CRITICAL] Brak zmiennej ANTHROPIC_API_KEY w kontenerze!")
         await manager.send_update(session_id, "error", "Brak klucza API - sprawdź .env")
@@ -30,6 +30,9 @@ async def run_computer_agent(session_id: str, user_input: str):
         # Konwertujemy format DB na format API Anthropic (BetaMessageParam)
         messages = []
         for m in history:
+            role = m["role"]
+            if role =="tool":
+                continue
             messages.append({"role": m["role"], "content": m["content"]})
     except Exception as e:
         print(f"Błąd podczas pobierania historii dla sesji {session_id}: {e}")

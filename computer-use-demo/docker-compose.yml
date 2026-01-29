@@ -13,7 +13,7 @@ services:
       - "8080:8080"
       - "6080:6080"
     environment:
-      - ANTHROPIC_API_KEY=${here-is-your-api-key}
+      - ANTHROPIC_API_KEY=${urapikey}
       - DISPLAY=:1
       - WIDTH=1024
       - HEIGHT=768
