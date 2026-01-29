@@ -6,7 +6,6 @@ import os
 from anthropic import Anthropic
 
 ak=""
-print("Testing API key...")
 print(f"API Key: {ak[:20]}...")
 
 client = Anthropic(api_key=ak)
