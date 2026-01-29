@@ -16,7 +16,7 @@ async def run_computer_agent(session_id: str, user_input: str):
     print(f"\n--- [DEBUG] Uruchamianie agenta dla sesji: {session_id} ---")
     
     # 1. SPRAWDZENIE KLUCZA API
-    api_key = os.getenv("ANTHROPIC_API_KEY", "")
+    api_key = "here-is-your-api-key"
     if not api_key:
         print("❌ [CRITICAL] Brak zmiennej ANTHROPIC_API_KEY w kontenerze!")
         await manager.send_update(session_id, "error", "Brak klucza API - sprawdź .env")
@@ -64,7 +64,7 @@ async def run_computer_agent(session_id: str, user_input: str):
     print("[DEBUG] sampling_loop start")
     try:
         await sampling_loop(
-            model="claude-3-5-sonnet-20241022",
+            model="claude-sonnet-4-5-20250929",
             provider=APIProvider.ANTHROPIC,
             system_prompt_suffix="",
             messages=messages,
@@ -72,7 +72,7 @@ async def run_computer_agent(session_id: str, user_input: str):
             tool_output_callback=tool_output_callback,
             api_response_callback=api_callback,
             api_key=api_key,
-            tool_version="computer_use_20251124", 
+            tool_version="computer_use_20250124", 
         )
     except Exception as e:
         print(f"[CRITICAL] Błąd w sampling_loop: {e}")

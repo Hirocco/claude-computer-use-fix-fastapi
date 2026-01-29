@@ -13,7 +13,7 @@ services:
       - "8080:8080"
       - "6080:6080"
     environment:
-      - ANTHROPIC_API_KEY=${here was mine and didnt work}
+      - ANTHROPIC_API_KEY=${here-is-your-api-key}
       - DISPLAY=:1
       - WIDTH=1024
       - HEIGHT=768
