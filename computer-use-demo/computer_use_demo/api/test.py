@@ -6,7 +6,7 @@ import os
 from anthropic import Anthropic
 
 # Your API key
-ak = os.getenv("ANTHROPIC_API_KEY", "")
+ak = ""
 
 print("Testing API key...")
 print(f"API Key: {ak[:20]}...")
