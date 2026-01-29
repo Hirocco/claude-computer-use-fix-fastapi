@@ -4,38 +4,38 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional
 from .agent_executor import run_computer_agent
-
-# Importujemy nasze moduły
 from .manager import manager
 from .db import db
+
+# this file is basically controller and service at once.
+# I know we should separate them but this is demo after all
 
 app = FastAPI(title="Computer Use Agent API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Pozwala na dostęp z każdego miejsca (w tym file://)
+    allow_origins=["*"],  
     allow_credentials=True,
-    allow_methods=["*"],  # Pozwala na POST, GET, OPTIONS itd.
+    allow_methods=["*"], 
     allow_headers=["*"],
 )
 
 class ChatRequest(BaseModel):
     message: str
 
-# --- ENDPOINT STARTOWY (To naprawi 404 na "GET /") ---
 @app.get("/")
 async def root():
     return {"status": "running", "message": "Computer Use API is ready"}
 
 @app.post("/sessions")
 async def create_session():
-    """Tworzy nową sesję i zwraca ID"""
+    """new session and return session id"""
     session_id = manager.create_new_session()
     return {"session_id": session_id, "status": "created"}
 
 @app.get("/sessions/{session_id}")
 async def get_session_info(session_id: str):
-    """Pobiera status i historię sesji"""
+    """get status and db history"""
     session = db.get_session(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -45,7 +45,7 @@ async def get_session_info(session_id: str):
 
 @app.websocket("/ws/{session_id}")
 async def websocket_endpoint(websocket: WebSocket, session_id: str):
-    """Kanał komunikacji w czasie rzeczywistym"""
+    """communication websocket endpoint"""
     # Sprawdź czy sesja istnieje
     if not db.get_session(session_id):
         await websocket.close(code=4000)

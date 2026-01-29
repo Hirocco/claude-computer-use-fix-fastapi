@@ -18,16 +18,15 @@ async def run_computer_agent(session_id: str, user_input: str):
     # 1. SPRAWDZENIE KLUCZA API
     api_key = "urapikey"
     if not api_key:
-        print("❌ [CRITICAL] Brak zmiennej ANTHROPIC_API_KEY w kontenerze!")
+        print("[CRITICAL] key not found")
         await manager.send_update(session_id, "error", "Brak klucza API - sprawdź .env")
         return
-    else:
-        print(f"✅ [DEBUG] API Key wykryty: {api_key}")
     
-    # Pobierz historię z bazy
+    
+    # get history from DB (protects chat history when refreshing)
     try:
         history = db.get_history(session_id)
-        # Konwertujemy format DB na format API Anthropic (BetaMessageParam)
+        # sqldb format - Anthropic format
         messages = []
         for m in history:
             role = m["role"]
@@ -35,16 +34,16 @@ async def run_computer_agent(session_id: str, user_input: str):
                 continue
             messages.append({"role": m["role"], "content": m["content"]})
     except Exception as e:
-        print(f"Błąd podczas pobierania historii dla sesji {session_id}: {e}")
+        print(f"Issue with restoring session {session_id}: {e}")
         messages = []
-    # Dodaj nową wiadomość użytkownika
+    # add users message 
     messages.append({"role": "user", "content": user_input})
     
-    print(f"📦 [DEBUG] Liczba wiadomości do wysłania: {len(messages)}")
+    print(f"Messages to deliver: {len(messages)}")
 
-    # Przesyła tekst/myśli agenta
+    # get output callbacks what this żanklod thinks 
     def output_callback(content_block):
-        print(f"[THOUGHT] {str(content_block)[:50]}...")
+        print(f"[AI] {str(content_block)[:50]}...")
         if isinstance(content_block, dict) and content_block.get("type") == "text":
             content = content_block.get("text", "")
         else:
@@ -57,13 +56,13 @@ async def run_computer_agent(session_id: str, user_input: str):
         content = f"Action {tool_use_id}: {status}"
         schedule_callback(manager.send_update(session_id, "tool", content))
 
-    # Przesyła surowe dane z API do debugowania
+    # Sends raw data to console
     def api_callback(request, response, error):
         from typing import Any
         if error:
             print(f"[DEBUG] API Error: {error}")
         schedule_callback(manager.send_update(session_id, "raw", "API exchange completed"))   
-    # Uruchamiamy pętlę
+    # here is where magic happens
     print("[DEBUG] sampling_loop start")
     try:
         await sampling_loop(
@@ -78,6 +77,6 @@ async def run_computer_agent(session_id: str, user_input: str):
             tool_version="computer_use_20250124", 
         )
     except Exception as e:
-        print(f"[CRITICAL] Błąd w sampling_loop: {e}")
-        traceback.print_exc() # drzewo wywolan bledow 
+        print(f"[CRITICAL] sampling loop failed we are doomed: {e}")
+        traceback.print_exc() # show me whats wrong
         await manager.send_update(session_id, "error", str(e))
