@@ -5,9 +5,7 @@ Simple test to verify API key works with Anthropic API
 import os
 from anthropic import Anthropic
 
-# Your API key
-ak = ""
-
+ak=""
 print("Testing API key...")
 print(f"API Key: {ak[:20]}...")
 
