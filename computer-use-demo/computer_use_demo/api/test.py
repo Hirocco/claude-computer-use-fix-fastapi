@@ -6,12 +6,12 @@ import os
 from anthropic import Anthropic
 
 # Your API key
-#api_key = os.getenv("ANTHROPIC_API_KEY", "")
+ak = os.getenv("ANTHROPIC_API_KEY", "")
 
 print("Testing API key...")
-print(f"API Key: {api_key[:20]}...")
+print(f"API Key: {ak[:20]}...")
 
-client = Anthropic(api_key=api_key)
+client = Anthropic(api_key=ak)
 
 # Test 1: Try Claude 3.5 Haiku (you said this works)
 print("\n=== Test 1: Claude 3.5 Haiku ===")
