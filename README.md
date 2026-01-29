@@ -1,70 +1,64 @@
-# Claude Quickstarts
+Claude Computer Use - FastAPI Backend & Session Manager
+This project is a re-implementation of the Anthropic Computer Use Demo, replacing the original Streamlit interface with a robust FastAPI backend and a lightweight HTML/JS frontend.
 
-Claude Quickstarts is a collection of projects designed to help developers quickly get started with building  applications using the Claude API. Each quickstart provides a foundation that you can easily build upon and customize for your specific needs.
+🚀 Key Features
+FastAPI Backend: Replaced the experimental Streamlit UI with a production-ready asynchronous API.
 
-## Getting Started
+Real-time Progress Streaming: Implemented via WebSockets to provide live feedback on agent thoughts and tool executions.
 
-To use these quickstarts, you'll need an Claude API key. If you don't have one yet, you can sign up for free at [console.anthropic.com](https://console.anthropic.com).
+Session Persistence: Utilizing localStorage on the frontend and a database on the backend to maintain chat history across page refreshes.
 
-## Available Quickstarts
+VNC Integration: Integrated noVNC for real-time visual monitoring of the agent's actions within the Docker container.
 
-### Customer Support Agent
+Concurrent Session Support: Designed to handle multiple simultaneous requests by isolating agent instances and message queues per session_id.
 
-A customer support agent powered by Claude. This project demonstrates how to leverage Claude's natural language understanding and generation capabilities to create an AI-assisted customer support system with access to a knowledge base.
+🛠 Technical Fixes (Upstream Bug Fixes)
+During development, several critical issues in the base anthropic-quickstarts repository were identified and resolved to ensure compatibility with the current stable API:
 
-[Go to Customer Support Agent Quickstart](./customer-support-agent)
+Tool Versioning: Fixed a mismatch where the EditTool20241022 was incorrectly attempting to use unreleased API types (e.g., text_editor_20250429). It has been re-aligned to the stable str_replace_editor specification.
 
-### Financial Data Analyst
+Role Mapping: Corrected an issue where the API rejected messages with a "tool" role. The backend now properly filters/maps these roles to comply with Anthropic's strict user/assistant message structure.
 
-A financial data analyst powered by Claude. This project demonstrates how to leverage Claude's capabilities with interactive data visualization to analyze financial data via chat.
+Beta Header Compliance: Ensured that all requests to the claude-3-5-sonnet-20241022 model include the required computer-use-2024-10-22 beta headers.
 
-[Go to Financial Data Analyst Quickstart](./financial-data-analyst)
+🏗 Architecture & Isolation
+The system provides a clear separation of concerns:
 
-### Computer Use Demo
+Logic Isolation: Each session has its own AI agent instance and database-backed history, ensuring no data leakage between users.
 
-An environment and tools that Claude can use to control a desktop computer. This project demonstrates how to leverage the computer use capabilities of Claude, including support for the latest `computer_use_20251124` tool version with zoom actions.
+Environment Sharing: In this demo configuration, sessions share the primary virtual display (Xvfb :0) provided by the Docker stack.
 
-[Go to Computer Use Demo Quickstart](./computer-use-demo)
+Note for Production: Full environment isolation would be achieved by spawning dedicated worker containers per session.
 
-### Browser Tools API Demo
+⚙️ Setup & Installation
+1. Prerequisites
+Docker and Docker Compose
 
-A complete reference implementation for browser automation powered by Claude. This project demonstrates how to leverage Claude's browser tools API for web interaction, including navigation, DOM inspection, and form manipulation using Playwright.
+Anthropic API Key (Tier 1 access recommended for Claude 3.5 Sonnet)
 
-[Go to Browser Tools API Demo Quickstart](./browser-tools-api-demo)
+2. Configuration
+Create a .env file in the root directory:
 
-### Autonomous Coding Agent
+Fragment kodu
+ANTHROPIC_API_KEY=your_api_key_here
+3. Running the Project
+Bash
+docker-compose up --build
+The services will be available at:
 
-An autonomous coding agent powered by the Claude Agent SDK. This project demonstrates a two-agent pattern (initializer + coding agent) that can build complete applications over multiple sessions, with progress persisted via git and a feature list that the agent works through incrementally.
+Frontend: /your-local-path/frontend_test.html
 
-[Go to Autonomous Coding Agent Quickstart](./autonomous-coding)
+Backend API: http://localhost:8080/docs
 
-## General Usage
+noVNC: http://localhost:6080/
 
-Each quickstart project comes with its own README and setup instructions. Generally, you'll follow these steps:
+🖥 Demo Instructions
+Open the Test Console (Frontend).
 
-1. Clone this repository
-2. Navigate to the specific quickstart directory
-3. Install the required dependencies
-4. Set up your Claude API key as an environment variable
-5. Run the quickstart application
+Observe the Session ID generated and stored in your browser.
 
-## Explore Further
+Enter a command like: Open Firefox and search for Claude AI.
 
-To deepen your understanding of working with Claude and the Claude API, check out these resources:
+Watch the VNC window as the agent takes control of the mouse and keyboard.
 
-- [Claude API Documentation](https://docs.claude.com)
-- [Claude Cookbooks](https://github.com/anthropics/claude-cookbooks) - A collection of code snippets and guides for common tasks
-- [Claude API Fundamentals Course](https://github.com/anthropics/courses/tree/master/anthropic_api_fundamentals)
-
-## Contributing
-
-We welcome contributions to the Claude Quickstarts repository! If you have ideas for new quickstart projects or improvements to existing ones, please open an issue or submit a pull request.
-
-## Community and Support
-
-- Join our [Anthropic Discord community](https://www.anthropic.com/discord) for discussions and support
-- Check out the [Anthropic support documentation](https://support.anthropic.com) for additional help
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+Refresh the page: Notice the chat history is persisted and the session resumes automatically.
