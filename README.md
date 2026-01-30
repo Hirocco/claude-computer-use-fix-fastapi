@@ -1,64 +1,131 @@
-<h1>Claude Computer Use - FastAPI Backend & Session Manager</h1>
-This project is a re-implementation of the Anthropic Computer Use Demo, replacing the original Streamlit interface with a robust FastAPI backend and a lightweight HTML/JS frontend.
+<h1>Author: Kamil Uchwat</h1>
+
+<h1>Computer Use Agent - Scaling Concurrent Sessions</h1>
+This repository contains a robust, maintainable backend system designed to manage multiple Anthropic Computer Use agent tasks as isolated chat sessions. The architecture replaces the experimental Streamlit layer with a high-performance FastAPI backend, a persistent SQLite database, and a real-time WebSocket communication layer.
+
+<h2>Architecture Overview</h2>
+The project follows a Layered Architecture (Controller-Service-Business Logic) to ensure separation of concerns and scalability.
+
+Project Structure
+<ul style="line-height: 1.6; font-family: Arial, sans-serif;">
+  <li>
+    <code>/api/service/session_service.py</code>: 
+    <strong>The Orchestrator</strong> - manages the business flow between the database and the agent execution.
+  </li>
+  <li>
+    <code>/api/service/db_service.py</code>: 
+    <strong>Intermediate layer.</strong> for data persistence logic.
+  </li>
+  <li>
+    <code>/api/business_logic/agent_executor.py</code>: 
+    <strong>The Agent Core.</strong> Encapsulates the Claude sampling_loop and manages tool-call callbacks.
+  </li>
+  <li>
+    <code>/api/business_logic/db.py</code>: 
+    <strong>Persistence Layer.</strong> Handles raw SQLite operations for sessions and message history.
+  </li>
+  <li>
+    <code>/api/business_logic/manager.py</code>: 
+    <strong>Connection Manager.</strong> Tracks active WebSockets and handles real-time broadcasts.
+  </li>
+  <li>
+    <code>/api/controller.py</code>:
+    <strong>The Entry Point.</strong> Handles RESTful HTTP requests and manages the WebSocket lifecycle for real-time agent communication.
+  </li>
+</ul>
 
 <h2>Key Features</h2>
-FastAPI Backend: Replaced the experimental Streamlit UI with a production-ready asynchronous API.
+1. Dynamic Concurrency & Non-Blocking Execution
+The system is designed to handle unlimited simultaneous sessions.
 
-Real-time Progress Streaming: Implemented via WebSockets to provide live feedback on agent thoughts and tool executions.
+Worker Spawning: Each incoming user request triggers a new AgentExecutor instance via asyncio.create_task, ensuring the backend remains non-blocking.
 
-Session Persistence: Utilizing localStorage on the frontend and a database on the backend to maintain chat history across page refreshes.
+Browser Isolation: To prevent "Firefox is already running" errors on a shared display, every session dynamically generates a unique browser profile path (e.g., /tmp/fx_{session_id}) and uses the --no-remote flag.
 
-VNC Integration: Integrated noVNC for real-time visual monitoring of the agent's actions within the Docker container.
+2. Real-Time Streaming
+Utilizing WebSockets, the system streams model thoughts, tool executions, and results in real-time to the frontend.
 
-Concurrent Session Support: Designed to handle multiple simultaneous requests by isolating agent instances and message queues per session_id.
+3. Persistent Task History
+All interactions are stored in SQLite. Users can refresh their browser or switch between sessions without losing progress.
 
-<h2>Technical Fixes (Upstream Bug Fixes)</h2>
-During development, several critical issues in the base anthropic-quickstarts repository were identified and resolved to ensure compatibility with the current stable API:
-
-Tool Versioning: Fixed a mismatch where the EditTool20241022 was incorrectly attempting to use unreleased API types (e.g., text_editor_20250429). It has been re-aligned to the stable str_replace_editor specification.
-
-Role Mapping: Corrected an issue where the API rejected messages with a "tool" role. The backend now properly filters/maps these roles to comply with Anthropic's strict user/assistant message structure.
-
-Beta Header Compliance: Ensured that all requests to the claude-3-5-sonnet-20241022 model include the required computer-use-2024-10-22 beta headers.
-
-<h2>Architecture & Isolation</h2>
-The system provides a clear separation of concerns:
-
-Logic Isolation: Each session has its own AI agent instance and database-backed history, ensuring no data leakage between users.
-
-Environment Sharing: In this demo configuration, sessions share the primary virtual display (Xvfb :0) provided by the Docker stack.
-
-Note for Production: Full environment isolation would be achieved by spawning dedicated worker containers per session.
-
-<h2>Setup & Installation</h2>
-1. Prerequisites
+<h2>Getting Started</h2>
+Prerequisites
 Docker and Docker Compose
 
-Anthropic API Key (Tier 1 access recommended for Claude 3.5 Sonnet)
+Anthropic API Key
 
-2. Configuration
-Create a .env file in the root directory:
+Installation & Launch
+Clone the repository.
 
-Fragment kodu
-ANTHROPIC_API_KEY=your_api_key_here
-3. Running the Project
-Bash
+Environment Setup: Create a .env file or export your key:
+
+```Bash
+export ANTHROPIC_API_KEY='your-api-key-here'
+```
+Run with Docker Compose:
+```Bash
 docker-compose up --build
-The services will be available at:
+```
+Access the Frontend: Open frontend_test.html in your browser (served via Live Server or directly).
 
-Frontend: /your-local-path/frontend_test.html
+<h2>API Endpoints</h2>
+<table style="width:100%; border-collapse: collapse; margin-top: 20px; font-family: Arial, sans-serif;">
+  <thead>
+    <tr style="background-color: #333; color: white; text-align: left;">
+      <th style="padding: 12px; border: 1px solid #444;">Method</th>
+      <th style="padding: 12px; border: 1px solid #444;">Endpoint</th>
+      <th style="padding: 12px; border: 1px solid #444;">Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="padding: 10px; border: 1px solid #ddd; font-weight: bold; color: #00a67d;">POST</td>
+      <td style="padding: 10px; border: 1px solid #ddd;"><code>/sessions</code></td>
+      <td style="padding: 10px; border: 1px solid #ddd;">Creates a new unique agent session.</td>
+    </tr>
+    <tr style="background-color: #f9f9f9;">
+      <td style="padding: 10px; border: 1px solid #ddd; font-weight: bold; color: #0e639c;">GET</td>
+      <td style="padding: 10px; border: 1px solid #ddd;"><code>/sessions</code></td>
+      <td style="padding: 10px; border: 1px solid #ddd;">Retrieves a list of all historical sessions from the database.</td>
+    </tr>
+    <tr>
+      <td style="padding: 10px; border: 1px solid #ddd; font-weight: bold; color: #0e639c;">GET</td>
+      <td style="padding: 10px; border: 1px solid #ddd;"><code>/sessions/{id}</code></td>
+      <td style="padding: 10px; border: 1px solid #ddd;">Fetches metadata and the full chat history for a specific session.</td>
+    </tr>
+    <tr style="background-color: #f9f9f9;">
+      <td style="padding: 10px; border: 1px solid #ddd; font-weight: bold; color: #d97706;">WS</td>
+      <td style="padding: 10px; border: 1px solid #ddd;"><code>/ws/{id}</code></td>
+      <td style="padding: 10px; border: 1px solid #ddd;">Real-time WebSocket connection for streaming updates and sending commands.</td>
+    </tr>
+    <tr>
+      <td style="padding: 10px; border: 1px solid #ddd; font-weight: bold; color: #00a67d;">POST</td>
+      <td style="padding: 10px; border: 1px solid #ddd;"><code>/sessions/{id}/messages</code></td>
+      <td style="padding: 10px; border: 1px solid #ddd;">REST endpoint to send user queries to an active session.</td>
+    </tr>
+  </tbody>
+</table>
 
-Backend API: http://localhost:8080/docs
+<h2>Usage Case Demonstrations (Demo Guide): link soon</h2>
+<h2>Sequende diagram</h2>
 
-noVNC: http://localhost:6080/
-
-<h2>Demo Instructions</h2>
-Open the Test Console (Frontend).
-
-Observe the Session ID generated and stored in your browser.
-
-Enter a command like: Open Firefox and search for Claude AI.
-
-Watch the VNC window as the agent takes control of the mouse and keyboard.
-
-Refresh the page: Notice the chat history is persisted and the session resumes automatically.
+    participant User as User / Frontend
+    participant API as Controller (FastAPI)
+    participant Svc as Session Service
+    participant Agent as AgentExecutor (Claude)
+    participant DB as SQLite Database
+    User->>API: POST /sessions
+    API-->>User: session_id
+    User->>API: Connect WebSocket (/ws/{id})
+    API->>DB: Fetch History
+    DB-->>User: History Data (via WS)
+    User->>API: Send Message (e.g., "Search Weather")
+    API->>Svc: Process Message
+    Svc->>DB: Save User Message
+    Svc->>Agent: Spawn Task (asyncio.create_task)
+    Agent->>Agent: Generate isolated Browser Profile
+    Agent-->>User: Real-time Update (Thinking...)
+    Agent->>Agent: Execute Browser Tools
+    Agent-->>User: Real-time Update (Tool Results)
+    Agent->>DB: Save Assistant Response
+    Agent-->>User: Final Result
