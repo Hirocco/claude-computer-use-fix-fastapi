@@ -130,5 +130,6 @@ Access the Frontend: Open frontend_test.html in your browser (served via Live Se
     Agent->>DB: Save Assistant Response
     Agent-->>User: Final Result
 
-  <img width="3004" height="2004" alt="image" src="https://github.com/user-attachments/assets/cd48cf3b-11e9-41e8-861b-7f427db8308f" />
+ 
+<img width="731" height="481" alt="diagram drawio" src="https://github.com/user-attachments/assets/31b90fdb-e3a9-4558-aa64-3c8a33e537aa" />
 
