@@ -6,30 +6,31 @@ from .db import db
 from computer_use_demo.loop import sampling_loop, APIProvider
 import traceback
 
+# Schedule the execution of a coroutine object in a spawn task. Return a Task object.
 def schedule_callback(coro):
     asyncio.create_task(coro)
 
 async def run_computer_agent(session_id: str, user_input: str):
     """
-    Uruchamia pętlę agenta dla konkretnej sesji.
+    Starts agent for given session
     """
-    print(f"\n--- [DEBUG] Uruchamianie agenta dla sesji: {session_id} ---")
+    print(f"\n--- [DEBUG] Run agent at given session: {session_id} ---")
     
     # 1. SPRAWDZENIE KLUCZA API
-    api_key = "urapikey"
+    api_key = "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"
     if not api_key:
         print("[CRITICAL] key not found")
-        await manager.send_update(session_id, "error", "Brak klucza API - sprawdź .env")
+        await manager.send_update(session_id, "error", "Couldn't find api key")
         return
-    
     
     # get history from DB (protects chat history when refreshing)
     try:
         history = db.get_history(session_id)
-        # sqldb format - Anthropic format
+        # sqldb format -> Anthropic format
         messages = []
         for m in history:
             role = m["role"]
+            # since there is no tool role in antrhopic
             if role =="tool":
                 continue
             messages.append({"role": m["role"], "content": m["content"]})
@@ -48,12 +49,14 @@ async def run_computer_agent(session_id: str, user_input: str):
             content = content_block.get("text", "")
         else:
             content = str(content_block)
+        db.add_message(session_id, "assistant", str(content))
         schedule_callback(manager.send_update(session_id, "assistant", str(content)))
 
     def tool_output_callback(result, tool_use_id):
         print(f"[TOOL] ID: {tool_use_id}")
         status = "Success" if not result.error else f"Error: {result.error}"
         content = f"Action {tool_use_id}: {status}"
+        db.add_message(session_id, "tool", str(content))
         schedule_callback(manager.send_update(session_id, "tool", content))
 
     # Sends raw data to console

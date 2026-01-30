@@ -75,4 +75,9 @@ class Database:
             cursor = conn.execute("SELECT role, content, timestamp FROM messages WHERE session_id = ? ORDER BY id ASC", [session_id])
             return [dict(zip(row.keys(), row)) for row in cursor.fetchall()]
 
+    def list_sessions(self) -> List[dict]:
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.execute("SELECT * FROM sessions ORDER BY last_active ASC")
+            return [dict(zip(row.keys(), row)) for row in cursor.fetchall()]
 db = Database()

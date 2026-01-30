@@ -2,48 +2,142 @@
 <html lang="pl">
   <head>
     <meta charset="UTF-8" />
-    <title>Computer Use Agent - Test Console</title>
+    <title>Computer Use Agent - Pro Console</title>
     <style>
       body {
         display: flex;
         height: 100vh;
         margin: 0;
-        font-family: sans-serif;
+        font-family: "Segoe UI", sans-serif;
         background: #1e1e1e;
         color: #ccc;
       }
+
+      /* --- LEWY PANEL (HISTORIA) --- */
+      /* --- LEWY PANEL (HISTORIA) --- */
+      #sidebar {
+        flex: 0 0 250px;
+        background: #252526;
+        border-right: 1px solid #333;
+        display: flex;
+        flex-direction: column;
+        height: 100vh; /* Stała wysokość na całe okno */
+        padding: 10px;
+        box-sizing: border-box;
+      }
+
+      #session-list {
+        flex: 1; /* Zajmuje całą dostępną przestrzeń pod przyciskiem */
+        overflow-y: auto; /* Włącza scroll, gdy sesji jest za dużo */
+        margin-top: 10px;
+        padding-right: 5px;
+      }
+
+      /* Stylizacja scrollbara dla lepszego wyglądu */
+      #session-list::-webkit-scrollbar {
+        width: 6px;
+      }
+      #session-list::-webkit-scrollbar-thumb {
+        background: #444;
+        border-radius: 3px;
+      }
+      #sidebar {
+        flex: 0 0 250px; /* Stała szerokość 250px */
+        background: #252526;
+        border-right: 1px solid #333;
+        display: flex;
+        flex-direction: column;
+        padding: 10px;
+      }
+      #sidebar h3 {
+        margin: 0 0 10px 0;
+        font-size: 14px;
+        color: #888;
+        text-transform: uppercase;
+      }
+      .session-item {
+        padding: 10px;
+        margin-bottom: 5px;
+        background: #333;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 13px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        transition: background 0.2s;
+      }
+      .session-item:hover {
+        background: #444;
+      }
+      .session-item.active {
+        background: #0e639c;
+        color: white;
+      }
+      #new-chat-btn {
+        width: 100%;
+        padding: 10px;
+        background: #0e639c;
+        color: white;
+        border: none;
+        cursor: pointer;
+        margin-bottom: 15px;
+        border-radius: 4px;
+        font-weight: bold;
+      }
+      #new-chat-btn:hover {
+        background: #1177bb;
+      }
+
+      /* --- ŚRODEK (VNC) --- */
       #vnc {
-        flex: 2;
-        border-right: 2px solid #333;
+        flex: 1; /* Zajmuje resztę miejsca */
+        background: #000;
+        position: relative;
       }
       iframe {
         width: 100%;
         height: 100%;
         border: none;
       }
+
+      /* --- PRAWY PANEL (CZAT) --- */
       #panel {
-        flex: 1;
+        flex: 0 0 400px; /* Stała szerokość 400px */
         display: flex;
         flex-direction: column;
+        border-left: 2px solid #333;
+        background: #1e1e1e;
+      }
+      #chat-header {
         padding: 15px;
-        max-width: 450px;
+        border-bottom: 1px solid #333;
+        background: #252526;
       }
       #logs {
         flex: 1;
         overflow-y: auto;
-        background: #252526;
-        padding: 10px;
-        border: 1px solid #333;
-        margin-bottom: 10px;
+        padding: 15px;
         font-family: monospace;
         font-size: 0.9em;
       }
+      #input-area {
+        padding: 15px;
+        border-top: 1px solid #333;
+        background: #252526;
+        display: flex;
+        gap: 10px;
+      }
+
+      /* Logi stylizacja */
       .log-line {
-        margin: 4px 0;
+        margin: 6px 0;
+        line-height: 1.4;
         word-wrap: break-word;
       }
       .user {
         color: #4ec9b0;
+        font-weight: bold;
       }
       .assistant {
         color: #ce9178;
@@ -51,47 +145,75 @@
       .tool {
         color: #dcdcaa;
         font-style: italic;
+        font-size: 0.9em;
+      }
+      .error {
+        color: #f48771;
       }
       .info {
         color: #569cd6;
       }
+
+      /* Inputy */
       input {
+        flex: 1;
         padding: 10px;
         background: #3c3c3c;
         border: 1px solid #555;
         color: white;
-        margin-bottom: 5px;
+        border-radius: 4px;
       }
-      button {
-        padding: 10px;
+      button.send-btn {
+        padding: 10px 20px;
         background: #0e639c;
         color: white;
         border: none;
         cursor: pointer;
-      }
-      button:hover {
-        background: #1177bb;
+        border-radius: 4px;
       }
     </style>
   </head>
   <body>
+    <div id="sidebar">
+      <button id="new-chat-btn" onclick="startFresh()">+ New Chat</button>
+      <h3>History</h3>
+      <div id="session-list">
+        <div
+          style="
+            color: #666;
+            font-size: 12px;
+            text-align: center;
+            margin-top: 20px;
+          "
+        >
+          Loading...
+        </div>
+      </div>
+    </div>
+
     <div id="vnc">
       <iframe
-        src="http://localhost:6080/vnc.html?autoconnect=true&reconnect=true&resize=scale"
+        id="vnc-frame"
+        src="http://localhost:6080/vnc.html?autoconnect=true&reconnect=true&resize=scale&cursor=true&show_dot=true"
       ></iframe>
     </div>
 
     <div id="panel">
-      <h3 id="status">Connecting...</h3>
+      <div id="chat-header">
+        <div id="status" style="font-weight: bold">Connecting...</div>
+      </div>
+
       <div id="logs"></div>
-      <input
-        type="text"
-        id="msg"
-        placeholder="Wpisz polecenie (np. 'Open Firefox')..."
-        autocomplete="off"
-      />
-      <button onclick="send()">Send</button>
-      <button onclick="startFresh()" style="margin-top: 10px;">New session</button>
+
+      <div id="input-area">
+        <input
+          type="text"
+          id="msg"
+          placeholder="Type a command..."
+          autocomplete="off"
+        />
+        <button class="send-btn" onclick="send()">Send</button>
+      </div>
     </div>
 
     <script>
@@ -99,45 +221,138 @@
       let sessionId;
       const API = "http://localhost:8080";
 
-      // 1. Utwórz sesję przy starcie
+      // --- INICJALIZACJA ---
       async function init() {
-        // 1. Spróbuj odzyskać sesję z pamięci przeglądarki
-        const savedId = localStorage.getItem('chat_session_id');
+        await loadSessionList(); // 1. Pobierz listę sesji z backendu
+
+        // 2. Sprawdź czy mamy zapisaną sesję
+        const savedId = localStorage.getItem("chat_session_id");
 
         if (savedId) {
-          sessionId = savedId;
-          log("info", "Wznowiono istniejącą sesję: " + sessionId);
-          document.getElementById("status").innerText = `Session: ${sessionId}`;
-          connectWS();
+          await switchSession(savedId, false); // false = nie przeładowuj listy ponownie
         } else {
-          // Jeśli nie ma zapisu, stwórz nową (to wywoła się tylko raz lub po 'New Session')
+          // Jeśli brak, stwórz nową
           await createNewSession();
         }
       }
-      // 2. Podłącz WebSocket
-      function connectWS() {
-        ws = new WebSocket(`ws://localhost:8080/ws/${sessionId}`);
-        ws.onopen = () => log("info", "WebSocket połączony.");
-        ws.onmessage = (e) => {
-          const msg = JSON.parse(e.data);
-          if (msg.type === "history")
-            msg.data.forEach((m) => log(m.role, m.content));
-          else log(msg.type, msg.content);
-        };
-        ws.onclose = () => log("error", "WebSocket rozłączony.");
+
+      // --- LOGIKA SESJI ---
+
+      // Pobiera listę sesji z backendu i rysuje sidebar
+      async function loadSessionList() {
+        const listContainer = document.getElementById("session-list");
+        try {
+          const res = await fetch(`${API}/sessions`);
+          if (!res.ok) throw new Error("No GET /sessions endpoint");
+
+          let sessions = await res.json();
+
+          // ZABEZPIECZENIE: Jeśli backend zwraca obiekt {sessions: [...]}, wyciągnij tablicę
+          if (!Array.isArray(sessions) && sessions.sessions) {
+            sessions = sessions.sessions;
+          }
+
+          listContainer.innerHTML = "";
+
+          // Sortujemy (odwrócona kolejność, by najnowsze były na górze)
+          sessions.reverse().forEach((item) => {
+            // --- POPRAWKA TUTAJ ---
+            // Sprawdzamy, czy element to obiekt (np. {session_id: "..."}) czy zwykły string
+            let idStr;
+            if (typeof item === "object" && item !== null) {
+              // Próbujemy znaleźć pole 'session_id' lub 'id'
+              idStr = item.session_id || item.id || Object.values(item)[0];
+            } else {
+              idStr = item; // To już jest string
+            }
+            // ----------------------
+
+            const div = document.createElement("div");
+            div.className = "session-item";
+            div.innerText = idStr;
+
+            // Ważne: przekazujemy czysty string (idStr), a nie obiekt (item)
+            div.onclick = () => switchSession(idStr);
+            div.id = `sess-${idStr}`;
+            listContainer.appendChild(div);
+          });
+        } catch (e) {
+          console.warn("Błąd ładowania listy sesji", e);
+          listContainer.innerHTML = `<div style="color:#555; padding:5px; font-size:11px">Błąd API: ${e.message}</div>`;
+        }
+      }
+      // Przełącza na wybraną sesję
+      async function switchSession(id, reloadList = true) {
+        if (ws) ws.close(); // Zamknij stary WebSocket
+
+        sessionId = id;
+        localStorage.setItem("chat_session_id", sessionId);
+
+        // UI Updates
+        document.getElementById("status").innerText = `Session: ${sessionId}`;
+        document.getElementById("logs").innerHTML = ""; // Wyczyść stary czat
+
+        // Highlight active session in sidebar
+        document
+          .querySelectorAll(".session-item")
+          .forEach((el) => el.classList.remove("active"));
+        const activeItem = document.getElementById(`sess-${id}`);
+        if (activeItem) activeItem.classList.add("active");
+
+        connectWS(); // Połącz ponownie (backend odeśle historię!)
+
+        if (reloadList) await loadSessionList();
       }
 
-      // 3. Wyślij wiadomość
+      async function createNewSession() {
+        try {
+          const res = await fetch(`${API}/sessions`, { method: "POST" });
+          const data = await res.json();
+          await switchSession(data.session_id);
+        } catch (e) {
+          log("error", "Error creating session: " + e);
+        }
+      }
+
+      function startFresh() {
+        createNewSession();
+      }
+
+      // --- WEBSOCKET ---
+      function connectWS() {
+        log("info", "Connecting to session history...");
+        ws = new WebSocket(`ws://localhost:8080/ws/${sessionId}`);
+
+        ws.onopen = () => {
+          // Backend powinien automatycznie wysłać historię po połączeniu
+          console.log("WS Connected");
+        };
+
+        ws.onmessage = (e) => {
+          const msg = JSON.parse(e.data);
+          if (msg.type === "history") {
+            // Wyczyść logi przed załadowaniem historii (zabezpieczenie)
+            document.getElementById("logs").innerHTML = "";
+            msg.data.forEach((m) => log(m.role, m.content));
+            log("info", "History loaded.");
+          } else {
+            log(msg.type, msg.content);
+          }
+        };
+
+        ws.onclose = () => console.log("WS Closed");
+      }
+
+      // --- WYSYŁANIE ---
       function send() {
         const input = document.getElementById("msg");
         const text = input.value;
         if (!text) return;
-
-        // Wysyłamy przez WebSocket (lub POST)
         ws.send(text);
         input.value = "";
       }
 
+      // --- UI UTILS ---
       function log(type, text) {
         const div = document.createElement("div");
         div.className = `log-line ${type}`;
@@ -147,32 +362,18 @@
         logs.scrollTop = logs.scrollHeight;
       }
 
-      async function createNewSession() {
-        try {
-          // Czyścimy stare dane przed stworzeniem nowej sesji
-          if (ws) ws.close(); 
-          document.getElementById("logs").innerHTML = ""; 
-          
-          const res = await fetch(`${API}/sessions`, { method: "POST" });
-          const data = await res.json();
-          sessionId = data.session_id;
-          
-          // Zapisujemy nowy ID
-          localStorage.setItem('chat_session_id', sessionId);
-          
-          document.getElementById("status").innerText = `Session: ${sessionId}`;
-          log("info", "Utworzono nową sesję: " + sessionId);
-          connectWS();
-        } catch (e) {
-          log("error", "Błąd tworzenia sesji: " + e);
-        }
-      }
-      function startFresh() {
-        localStorage.removeItem('chat_session_id');
-        location.reload(); // To uruchomi init(), który nie znajdzie ID i stworzy nowe
-      }
+      // Obsługa Entera
+      document
+        .getElementById("msg")
+        .addEventListener("keypress", function (event) {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            send();
+          }
+        });
 
-      init(); // Start
+      // Start
+      init();
     </script>
   </body>
 </html>

@@ -76,3 +76,9 @@ async def send_message(session_id: str, request: ChatRequest, background_tasks: 
     background_tasks.add_task(run_computer_agent, session_id, request.message)
     
     return {"status": "agent_started"}
+
+
+@app.get("/sessions")
+async def list_sessions():
+    """list all sessions"""
+    return db.list_sessions()
