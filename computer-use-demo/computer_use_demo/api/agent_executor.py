@@ -6,18 +6,28 @@ from .db import db
 from computer_use_demo.loop import sampling_loop, APIProvider
 import traceback
 
+
 # Schedule the execution of a coroutine object in a spawn task. Return a Task object.
 def schedule_callback(coro):
     asyncio.create_task(coro)
 
+suffix = (
+    "### SYSTEM CRITICAL: PARALLEL EXECUTION PROTOCOL\n"
+    "You are in a multi-agent environment. To avoid 'Firefox is already running' errors, you MUST bypass the default profile lock.\n\n"
+    "1. **SESSION ID**: Your identifier is {{session_id}}.\n"
+    "2. **EXECUTION COMMAND**: NEVER use 'firefox' alone. ALWAYS use this exact shell command to launch the browser:\n"
+    "   `firefox --no-remote --new-instance --profile /tmp/fx_{{session_id}} --width 800 --height 600 &` \n"
+    "3. **IF IT FAILS**: If you see 'already running', it means a lockfile exists. Immediately run `rm -rf /tmp/fx_{{session_id}}` and try again with a different name like `/tmp/fx_alt_{{session_id}}`.\n"
+    "4. **NON-BLOCKING**: Always append `&` to your shell commands so you don't wait for the browser to close."
+)
 async def run_computer_agent(session_id: str, user_input: str):
     """
     Starts agent for given session
     """
     print(f"\n--- [DEBUG] Run agent at given session: {session_id} ---")
-    
+    current_suffix = suffix.replace("{{session_id}}", session_id)
     # 1. SPRAWDZENIE KLUCZA API
-    api_key = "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"
+    api_key = ""
     if not api_key:
         print("[CRITICAL] key not found")
         await manager.send_update(session_id, "error", "Couldn't find api key")
@@ -71,7 +81,7 @@ async def run_computer_agent(session_id: str, user_input: str):
         await sampling_loop(
             model="claude-sonnet-4-5-20250929",
             provider=APIProvider.ANTHROPIC,
-            system_prompt_suffix="",
+            system_prompt_suffix=current_suffix,
             messages=messages,
             output_callback=output_callback,
             tool_output_callback=tool_output_callback,

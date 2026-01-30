@@ -11,9 +11,26 @@
         font-family: "Segoe UI", sans-serif;
         background: #1e1e1e;
         color: #ccc;
+        position: relative;
+        overflow: hidden; /* Blokada scrolla głównego okna */
       }
 
-      /* --- LEWY PANEL (HISTORIA) --- */
+      /* --- PRZYCISK TOGGLE SIDEBAR --- */
+      #toggle-btn {
+        position: fixed;
+        left: 10px;
+        top: 10px;
+        z-index: 1000;
+        background: #333;
+        color: white;
+        border: 1px solid #555;
+        padding: 5px 10px;
+        cursor: pointer;
+        border-radius: 4px;
+        font-size: 16px;
+        opacity: 0.7;
+      }
+
       /* --- LEWY PANEL (HISTORIA) --- */
       #sidebar {
         flex: 0 0 250px;
@@ -21,19 +38,26 @@
         border-right: 1px solid #333;
         display: flex;
         flex-direction: column;
-        height: 100vh; /* Stała wysokość na całe okno */
-        padding: 10px;
+        height: 100vh;
+        padding: 50px 10px 10px 10px;
         box-sizing: border-box;
+        transition:
+          width 0.3s ease,
+          flex 0.3s ease;
+        overflow: hidden;
+      }
+      #sidebar.collapsed {
+        flex: 0 0 0;
+        width: 0;
+        padding: 50px 0 10px 0;
+        border: none;
       }
 
       #session-list {
-        flex: 1; /* Zajmuje całą dostępną przestrzeń pod przyciskiem */
-        overflow-y: auto; /* Włącza scroll, gdy sesji jest za dużo */
+        flex: 1;
+        overflow-y: auto;
         margin-top: 10px;
-        padding-right: 5px;
       }
-
-      /* Stylizacja scrollbara dla lepszego wyglądu */
       #session-list::-webkit-scrollbar {
         width: 6px;
       }
@@ -41,20 +65,7 @@
         background: #444;
         border-radius: 3px;
       }
-      #sidebar {
-        flex: 0 0 250px; /* Stała szerokość 250px */
-        background: #252526;
-        border-right: 1px solid #333;
-        display: flex;
-        flex-direction: column;
-        padding: 10px;
-      }
-      #sidebar h3 {
-        margin: 0 0 10px 0;
-        font-size: 14px;
-        color: #888;
-        text-transform: uppercase;
-      }
+
       .session-item {
         padding: 10px;
         margin-bottom: 5px;
@@ -62,38 +73,18 @@
         border-radius: 4px;
         cursor: pointer;
         font-size: 13px;
-        overflow: hidden;
-        text-overflow: ellipsis;
         white-space: nowrap;
-        transition: background 0.2s;
-      }
-      .session-item:hover {
-        background: #444;
       }
       .session-item.active {
         background: #0e639c;
         color: white;
       }
-      #new-chat-btn {
-        width: 100%;
-        padding: 10px;
-        background: #0e639c;
-        color: white;
-        border: none;
-        cursor: pointer;
-        margin-bottom: 15px;
-        border-radius: 4px;
-        font-weight: bold;
-      }
-      #new-chat-btn:hover {
-        background: #1177bb;
-      }
 
       /* --- ŚRODEK (VNC) --- */
       #vnc {
-        flex: 1; /* Zajmuje resztę miejsca */
+        flex: 1; /* Zajmuje całą dostępną przestrzeń */
         background: #000;
-        position: relative;
+        min-width: 200px;
       }
       iframe {
         width: 100%;
@@ -101,18 +92,27 @@
         border: none;
       }
 
+      /* --- RESIZER (UCHWYT DO PRZECIĄGANIA) --- */
+      #resizer {
+        width: 8px;
+        cursor: col-resize;
+        background: #333;
+        transition: background 0.2s;
+        z-index: 10;
+      }
+      #resizer:hover {
+        background: #0e639c;
+      }
+
       /* --- PRAWY PANEL (CZAT) --- */
       #panel {
-        flex: 0 0 400px; /* Stała szerokość 400px */
+        width: 400px; /* Szerokość początkowa */
+        min-width: 150px;
+        max-width: 800px;
         display: flex;
         flex-direction: column;
-        border-left: 2px solid #333;
         background: #1e1e1e;
-      }
-      #chat-header {
-        padding: 15px;
-        border-bottom: 1px solid #333;
-        background: #252526;
+        border-left: 1px solid #333;
       }
       #logs {
         flex: 1;
@@ -124,12 +124,10 @@
       #input-area {
         padding: 15px;
         border-top: 1px solid #333;
-        background: #252526;
         display: flex;
         gap: 10px;
       }
 
-      /* Logi stylizacja */
       .log-line {
         margin: 6px 0;
         line-height: 1.4;
@@ -142,19 +140,6 @@
       .assistant {
         color: #ce9178;
       }
-      .tool {
-        color: #dcdcaa;
-        font-style: italic;
-        font-size: 0.9em;
-      }
-      .error {
-        color: #f48771;
-      }
-      .info {
-        color: #569cd6;
-      }
-
-      /* Inputy */
       input {
         flex: 1;
         padding: 10px;
@@ -168,27 +153,39 @@
         background: #0e639c;
         color: white;
         border: none;
-        cursor: pointer;
         border-radius: 4px;
+        cursor: pointer;
+      }
+
+      /* Zapobieganie "kradnięciu" myszy przez iframe podczas przeciągania */
+      .resizing iframe {
+        pointer-events: none;
       }
     </style>
   </head>
   <body>
+    <button id="toggle-btn" onclick="toggleSidebar()">☰</button>
+
     <div id="sidebar">
-      <button id="new-chat-btn" onclick="startFresh()">+ New Chat</button>
+      <button
+        id="new-chat-btn"
+        style="
+          width: 100%;
+          padding: 10px;
+          background: #0e639c;
+          color: white;
+          border: none;
+          cursor: pointer;
+          margin-bottom: 15px;
+          border-radius: 4px;
+          font-weight: bold;
+        "
+        onclick="startFresh()"
+      >
+        + New Chat
+      </button>
       <h3>History</h3>
-      <div id="session-list">
-        <div
-          style="
-            color: #666;
-            font-size: 12px;
-            text-align: center;
-            margin-top: 20px;
-          "
-        >
-          Loading...
-        </div>
-      </div>
+      <div id="session-list"></div>
     </div>
 
     <div id="vnc">
@@ -198,13 +195,21 @@
       ></iframe>
     </div>
 
+    <div id="resizer"></div>
+
     <div id="panel">
-      <div id="chat-header">
-        <div id="status" style="font-weight: bold">Connecting...</div>
+      <div
+        id="chat-header"
+        style="
+          padding: 15px;
+          border-bottom: 1px solid #333;
+          background: #252526;
+          font-weight: bold;
+        "
+      >
+        <div id="status">Connecting...</div>
       </div>
-
       <div id="logs"></div>
-
       <div id="input-area">
         <input
           type="text"
@@ -221,138 +226,103 @@
       let sessionId;
       const API = "http://localhost:8080";
 
-      // --- INICJALIZACJA ---
-      async function init() {
-        await loadSessionList(); // 1. Pobierz listę sesji z backendu
+      // --- LOGIKA RESIZERA ---
+      const resizer = document.getElementById("resizer");
+      const panel = document.getElementById("panel");
+      let isResizing = false;
 
-        // 2. Sprawdź czy mamy zapisaną sesję
-        const savedId = localStorage.getItem("chat_session_id");
+      resizer.addEventListener("mousedown", (e) => {
+        isResizing = true;
+        document.body.classList.add("resizing"); // Wyłącza pointer-events w iframe
+      });
 
-        if (savedId) {
-          await switchSession(savedId, false); // false = nie przeładowuj listy ponownie
-        } else {
-          // Jeśli brak, stwórz nową
-          await createNewSession();
+      document.addEventListener("mousemove", (e) => {
+        if (!isResizing) return;
+        // Obliczamy nową szerokość panelu na podstawie pozycji myszy
+        const newWidth = document.body.clientWidth - e.clientX;
+        if (newWidth > 150 && newWidth < 800) {
+          panel.style.width = `${newWidth}px`;
         }
+      });
+
+      document.addEventListener("mouseup", () => {
+        isResizing = false;
+        document.body.classList.remove("resizing");
+      });
+
+      // --- RESZTA LOGIKI (SIDEBAR, WS, DB) ---
+      function toggleSidebar() {
+        document.getElementById("sidebar").classList.toggle("collapsed");
       }
 
-      // --- LOGIKA SESJI ---
+      async function init() {
+        await loadSessionList();
+        const savedId = localStorage.getItem("chat_session_id");
+        if (savedId) await switchSession(savedId, false);
+        else await createNewSession();
+      }
 
-      // Pobiera listę sesji z backendu i rysuje sidebar
       async function loadSessionList() {
         const listContainer = document.getElementById("session-list");
         try {
           const res = await fetch(`${API}/sessions`);
-          if (!res.ok) throw new Error("No GET /sessions endpoint");
-
-          let sessions = await res.json();
-
-          // ZABEZPIECZENIE: Jeśli backend zwraca obiekt {sessions: [...]}, wyciągnij tablicę
-          if (!Array.isArray(sessions) && sessions.sessions) {
-            sessions = sessions.sessions;
-          }
-
+          const sessions = await res.json();
+          const sessArr = Array.isArray(sessions)
+            ? sessions
+            : sessions.sessions || [];
           listContainer.innerHTML = "";
-
-          // Sortujemy (odwrócona kolejność, by najnowsze były na górze)
-          sessions.reverse().forEach((item) => {
-            // --- POPRAWKA TUTAJ ---
-            // Sprawdzamy, czy element to obiekt (np. {session_id: "..."}) czy zwykły string
-            let idStr;
-            if (typeof item === "object" && item !== null) {
-              // Próbujemy znaleźć pole 'session_id' lub 'id'
-              idStr = item.session_id || item.id || Object.values(item)[0];
-            } else {
-              idStr = item; // To już jest string
-            }
-            // ----------------------
-
+          sessArr.reverse().forEach((item) => {
+            let idStr =
+              typeof item === "object" ? item.session_id || item.id : item;
             const div = document.createElement("div");
-            div.className = "session-item";
-            div.innerText = idStr;
-
-            // Ważne: przekazujemy czysty string (idStr), a nie obiekt (item)
+            div.className = `session-item ${idStr === sessionId ? "active" : ""}`;
+            div.innerText = idStr.substring(0, 15) + "...";
             div.onclick = () => switchSession(idStr);
-            div.id = `sess-${idStr}`;
             listContainer.appendChild(div);
           });
         } catch (e) {
-          console.warn("Błąd ładowania listy sesji", e);
-          listContainer.innerHTML = `<div style="color:#555; padding:5px; font-size:11px">Błąd API: ${e.message}</div>`;
+          console.error(e);
         }
       }
-      // Przełącza na wybraną sesję
-      async function switchSession(id, reloadList = true) {
-        if (ws) ws.close(); // Zamknij stary WebSocket
 
+      async function switchSession(id, reload = true) {
+        if (ws) ws.close();
         sessionId = id;
-        localStorage.setItem("chat_session_id", sessionId);
-
-        // UI Updates
-        document.getElementById("status").innerText = `Session: ${sessionId}`;
-        document.getElementById("logs").innerHTML = ""; // Wyczyść stary czat
-
-        // Highlight active session in sidebar
-        document
-          .querySelectorAll(".session-item")
-          .forEach((el) => el.classList.remove("active"));
-        const activeItem = document.getElementById(`sess-${id}`);
-        if (activeItem) activeItem.classList.add("active");
-
-        connectWS(); // Połącz ponownie (backend odeśle historię!)
-
-        if (reloadList) await loadSessionList();
+        localStorage.setItem("chat_session_id", id);
+        document.getElementById("status").innerText = `Session: ${id}`;
+        document.getElementById("logs").innerHTML = "";
+        connectWS();
+        if (reload) await loadSessionList();
       }
 
       async function createNewSession() {
-        try {
-          const res = await fetch(`${API}/sessions`, { method: "POST" });
-          const data = await res.json();
-          await switchSession(data.session_id);
-        } catch (e) {
-          log("error", "Error creating session: " + e);
-        }
+        const res = await fetch(`${API}/sessions`, { method: "POST" });
+        const data = await res.json();
+        await switchSession(data.session_id);
       }
 
       function startFresh() {
         createNewSession();
       }
 
-      // --- WEBSOCKET ---
       function connectWS() {
-        log("info", "Connecting to session history...");
         ws = new WebSocket(`ws://localhost:8080/ws/${sessionId}`);
-
-        ws.onopen = () => {
-          // Backend powinien automatycznie wysłać historię po połączeniu
-          console.log("WS Connected");
-        };
-
         ws.onmessage = (e) => {
           const msg = JSON.parse(e.data);
           if (msg.type === "history") {
-            // Wyczyść logi przed załadowaniem historii (zabezpieczenie)
             document.getElementById("logs").innerHTML = "";
             msg.data.forEach((m) => log(m.role, m.content));
-            log("info", "History loaded.");
-          } else {
-            log(msg.type, msg.content);
-          }
+          } else log(msg.type, msg.content);
         };
-
-        ws.onclose = () => console.log("WS Closed");
       }
 
-      // --- WYSYŁANIE ---
       function send() {
         const input = document.getElementById("msg");
-        const text = input.value;
-        if (!text) return;
-        ws.send(text);
+        if (!input.value) return;
+        ws.send(input.value);
         input.value = "";
       }
 
-      // --- UI UTILS ---
       function log(type, text) {
         const div = document.createElement("div");
         div.className = `log-line ${type}`;
@@ -362,17 +332,10 @@
         logs.scrollTop = logs.scrollHeight;
       }
 
-      // Obsługa Entera
-      document
-        .getElementById("msg")
-        .addEventListener("keypress", function (event) {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            send();
-          }
-        });
+      document.getElementById("msg").addEventListener("keypress", (e) => {
+        if (e.key === "Enter") send();
+      });
 
-      // Start
       init();
     </script>
   </body>

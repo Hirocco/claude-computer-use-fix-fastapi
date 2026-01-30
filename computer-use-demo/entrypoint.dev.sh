@@ -16,4 +16,4 @@ sleep 2
 # Start FastAPI
 cd /home/computeruse/computer_use_demo
 echo "🚀 Starting FastAPI Backend..."
-exec python -m uvicorn computer_use_demo.api.main:app --host 0.0.0.0 --port 8080 --reload
+exec python -m uvicorn computer_use_demo.api.controller:app --host 0.0.0.0 --port 8080 --reload

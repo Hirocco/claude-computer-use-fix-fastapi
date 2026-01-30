@@ -12,7 +12,7 @@ services:
       - "8080:8080"
       - "6080:6080"
     environment:
-      - ANTHROPIC_API_KEY=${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}
+      - ANTHROPIC_API_KEY=${}
       - DISPLAY=:1
       - WIDTH=1024
       - HEIGHT=768
