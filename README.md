@@ -129,3 +129,6 @@ Access the Frontend: Open frontend_test.html in your browser (served via Live Se
     Agent-->>User: Real-time Update (Tool Results)
     Agent->>DB: Save Assistant Response
     Agent-->>User: Final Result
+
+  <img width="3004" height="2004" alt="image" src="https://github.com/user-attachments/assets/cd48cf3b-11e9-41e8-861b-7f427db8308f" />
+
