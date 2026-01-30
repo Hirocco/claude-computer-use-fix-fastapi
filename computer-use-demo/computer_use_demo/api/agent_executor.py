@@ -17,7 +17,7 @@ async def run_computer_agent(session_id: str, user_input: str):
     print(f"\n--- [DEBUG] Run agent at given session: {session_id} ---")
     
     # 1. SPRAWDZENIE KLUCZA API
-    api_key = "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"
+    api_key = "-"
     if not api_key:
         print("[CRITICAL] key not found")
         await manager.send_update(session_id, "error", "Couldn't find api key")
