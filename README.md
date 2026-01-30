@@ -106,7 +106,7 @@ Access the Frontend: Open frontend_test.html in your browser (served via Live Se
   </tbody>
 </table>
 
-<h2>Usage Case Demonstrations (Demo Guide): link soon</h2>
+<h2>Usage Case Demonstrations (Demo Guide): https://drive.google.com/drive/folders/14qOsrq9pjFenJWeqgJ2Oxlk4auhrFCsu?usp=sharing</h2>
 <h2>Sequende diagram</h2>
 
     participant User as User / Frontend
