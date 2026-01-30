@@ -319,6 +319,7 @@
       function send() {
         const input = document.getElementById("msg");
         if (!input.value) return;
+        log("user", text);
         ws.send(input.value);
         input.value = "";
       }

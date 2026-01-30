@@ -3,7 +3,7 @@ import uuid
 import json
 from typing import Dict
 from fastapi import WebSocket
-from .db import db
+from ..services.db_service import db_service
 
 class SessionManager:
     def __init__(self):
@@ -15,7 +15,7 @@ class SessionManager:
         
         # Send session history upon connection
         try:
-            history = db.get_history(session_id)
+            history = db_service.get_history(session_id)
             await websocket.send_json({"type": "history", "data": history})
         except Exception as e:
             print(f"Błąd podczas wysyłania historii do sesji {session_id}: {e}")
@@ -40,16 +40,19 @@ class SessionManager:
         # save to db
         if message_type in ["user", "assistant", "tool"]:
             try:
-                db.add_message(session_id, message_type, content)
+                db_service.add_message(session_id, message_type, content)
             except Exception as e:
                 print(f"Błąd podczas zapisywania wiadomości do sesji {session_id}: {e}")
 
     def create_new_session(self) -> str:
         session_id = str(uuid.uuid4())
         try:
-            db.create_session(session_id)
+            db_service.create_session(session_id)
         except Exception as e:
             print(f"Błąd podczas tworzenia nowej sesji {session_id}: {e}")
         return session_id
 
+    def schedule_callback(self, coro):
+        asyncio.create_task(coro)
+        
 manager = SessionManager()
